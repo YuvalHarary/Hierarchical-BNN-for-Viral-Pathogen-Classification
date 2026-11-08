@@ -1,0 +1,32 @@
+{
+  "fold": 1,
+  "precision": "float32",
+  "router_hidden_sizes": [
+    1024,
+    128
+  ],
+  "expert_hidden_sizes": [
+    1024,
+    128
+  ],
+  "router_val_acc": 99.3262506025219,
+  "expert_val_accs": {
+    "Coronaviridae": 99.99821428571428,
+    "Flaviviridae": 99.99891922270497,
+    "Filoviridae": 100.0,
+    "Hepadnaviridae": 93.2635000903016,
+    "Retroviridae": 97.40646258503402,
+    "Herpesviridae": 99.70611111111111,
+    "Picornaviridae": 90.76289644061222,
+    "Paramyxoviridae": 99.99790259658543
+  },
+  "per_read_router_acc": 99.46828572698769,
+  "per_read_expert_acc_oracle": 98.43334784955206,
+  "sample_family_acc": 100.0,
+  "sample_variant_acc_given_correct_routing": 99.69418960244649,
+  "sample_leaf_acc_pipeline": 99.69418960244649,
+  "sample_variant_acc_oracle": 99.69418960244649,
+  "n_test_samples": 654,
+  "per_read_leaf_acc": 98.15264783956121,
+  "note": "test-side metrics re-evaluated after removing the mislabelled duplicate genome NC_024781.1 from the test set (654 samples); training-side fields are from the original run"
+}
