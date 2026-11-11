@@ -125,7 +125,7 @@ for the router and that family's variant count for an expert.
 **Two hidden layers, not one.** No single-hidden-layer router reaches any
 two-layer router at the specimen level, and the best one-layer shape (512, 530k
 parameters) is beaten by the smallest two-layer shape (128×64, 141k), a
-quarter of the parameters. A third layer adds 0.87 points per read and nothing
+quarter of the parameters. A third layer adds 0.88 points per read and nothing
 per specimen.
 
 Router and expert sizes were swept **independently** (`src/sweep_router.py`,

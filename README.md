@@ -72,12 +72,14 @@ binary computation**, not superior accuracy.
 
 ### Interpretability
 
-Shapley attribution over the router's 1024 input bits shows that no single
-k-mer is decisive (the most informative carries 3.5% of the family label's
-information) and that the attribution recovers the genomes' GC content
-(Pearson 0.880). The router's decision margin separates its errors: withholding
-the 5% least confident reads removes about two thirds of routing errors.
-`src/explain_router.py` and `src/analyse_router_errors.py` produce these.
+Shapley attribution over the router's 1024 input bits, at 2,048 permutations
+per read, shows that no single k-mer is decisive (the most informative carries
+2.1% of the family label's information) and that the attribution recovers the
+genomes' GC content (Pearson 0.960). Two independently seeded runs agree to a
+Spearman correlation of 0.907. The router's decision margin separates its
+errors: withholding the 5% least confident reads removes about two thirds of
+routing errors. `src/explain_router.py`, `src/compare_shap_runs.py` and
+`src/abstain_router.py` produce these.
 
 ---
 
@@ -114,7 +116,9 @@ src/                       Model, training, evaluation and experiment drivers
     run_encoding_experiment.py   One input-encoding variant (k, canonical, width)
     compare_kraken2.py     Kraken2 baseline: build database, run matched sweep
     explain_router.py      Shapley attribution of routing decisions
-    analyse_router_errors.py  Decision margin, confusion, abstention table
+    compare_shap_runs.py   Agreement between independently seeded attribution runs
+    abstain_router.py      Margin-based abstention over every read of a split
+    analyse_router_errors.py  Family confusion and read properties of misrouted reads
     plot_router_explain.py Interpretability figures
     plot_paper_figures.py  The paper's results figures, from the result CSVs
     plot_results.py        Diagnostic figures
