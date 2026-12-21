@@ -1,0 +1,4 @@
+property,unit,n,pearson_r,p_value
+gc_proximity,ordered family pairs,56,-0.003573,0.979150
+gc_dispersion,families,8,-0.051472,0.903660
+mean_genome_length,families,8,-0.215263,0.608678

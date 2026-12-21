@@ -1,7 +1,7 @@
 # PatBiNN, 58-class evaluation
 
 Code, data manifests and results behind the 58-class hierarchical classifier
-of the PatBiNN journal paper (Elsevier *Chip*, under review). The classifier
+of the PatBiNN journal paper (*Computers in Biology and Medicine*, under review). The classifier
 is a hardware-oriented **binarized neural network** that assigns a single
 150 bp Illumina read to one of 58 virus variants through a two-stage
 **mixture of experts**: a family router, then one of eight per-family variant
@@ -58,24 +58,28 @@ Benchmarked against [Kraken2](https://github.com/DerrickWood/kraken2) on
 identical reads, with Kraken2's database built from exactly the genomes
 PatBiNN was allowed to train on.
 
-On clean reads the two are close (98.47% against 97.55% per sample). As
-substitution error rises Kraken2 is clearly more robust per read (74.69%
-against 61.22% at 5% error), because it needs only a few surviving exact
-matches whereas a bag-of-k-mers vector degrades as a whole. Kraken2's failure
-mode is abstention: it leaves 8% of reads unclassified on clean data and 58%
-at 10% error. Scored under the same never-abstain standard PatBiNN is held
-to, PatBiNN leads at every error rate; under Kraken2's own convention the two
-are within a point throughout. Both conventions are reported.
+Per read, Kraken2 leads at every error rate, uncorrupted reads included
+(91.47% against 90.57% clean, 80.69% against 61.22% at 5% error), because it
+needs only a few surviving exact matches whereas a bag-of-k-mers vector
+degrades as a whole. Kraken2's failure mode is abstention: it leaves 5% of
+reads unclassified on clean data and 54% at 10% error.
 
-The supportable claim is **comparable accuracy from a far smaller, wholly
-binary computation**, not superior accuracy.
+Per sample, the result depends on how Kraken2's abstentions are scored, and
+both rules are reported. Under Kraken2's own convention, a majority vote over
+only the reads it classifies, the two stay within 1.4 points of each other and
+McNemar's test finds no significant difference at any error rate. Under the
+standard PatBiNN is held to, in which every unclassified read counts as an
+incorrect vote, PatBiNN leads at every error rate, reaching 94.04% against
+37.46% at 10% error. PatBiNN has no abstention mechanism, so the second rule
+is the like-for-like one; the first is not claimed as a win in either
+direction.
 
 ### Interpretability
 
 Shapley attribution over the router's 1024 input bits, at 2,048 permutations
 per read, shows that no single k-mer is decisive (the most informative carries
 2.1% of the family label's information) and that the attribution recovers the
-genomes' GC content (Pearson 0.960). Two independently seeded runs agree to a
+genomes' GC content (Pearson 0.961). Two independently seeded runs agree to a
 Spearman correlation of 0.907. The router's decision margin separates its
 errors: withholding the 5% least confident reads removes about two thirds of
 routing errors. `src/explain_router.py`, `src/compare_shap_runs.py` and
@@ -222,6 +226,11 @@ python3 src/aggregate_cv_results.py \
   --results_dir results/cv_hierarchical_binary --out_csv results/cv_results.csv
 apptainer exec --bind $(pwd):/workspace --pwd /workspace patbinn.sif \
   python3 src/plot_paper_figures.py
+
+# 6. Kraken2 comparison. The defaults reproduce the paper: the database holds
+#    the 324 isolates of folds 0, 3 and 4 (test fold 1 and validation fold 2
+#    are left out), listed in results/kraken2_reference_genomes.csv.
+python3 src/compare_kraken2.py --build --classify
 ```
 
 For the baselines, set `CLASSIFIER=flat` or `PRECISION=float32` on step 3.
@@ -235,15 +244,17 @@ instead, see [scripts/README.md](scripts/README.md).
 
 If you use this work, please cite the journal paper once it is published
 (placeholder below) and the DATE paper that describes the fabricated chip.
+[CITATION.cff](CITATION.cff) carries the same information.
 
 ```bibtex
-@article{harary2026patbinn_chip,
-  title   = {PatBiNN: A 65 nm Processing-in-CAM Based BNN Implementation
-             for Pathogen Genome Classification},
-  author  = {Harary, Yuval and Sharoni, Almog and Garz{\'o}n, Esteban and Yavits, Leonid},
-  journal = {Chip},
+@article{harary2026hierarchical,
+  title   = {Hierarchical Binary Neural Network for Viral Pathogen
+             Classification in Content-Addressable Memory},
+  author  = {Harary, Yuval and Rechef, Eyal and Sharoni, Almog and
+             Garz{\'o}n, Esteban and Yavits, Leonid},
+  journal = {Computers in Biology and Medicine},
   year    = {2026},
-  note    = {TODO: volume, pages and DOI on publication}
+  note    = {Under review. TODO: volume, pages and DOI on publication}
 }
 
 @inproceedings{harary2026patbinn,

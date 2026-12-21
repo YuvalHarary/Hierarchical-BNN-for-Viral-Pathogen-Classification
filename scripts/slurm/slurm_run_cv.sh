@@ -17,6 +17,11 @@
 # and/or float32-precision baselines instead of the hierarchical/binary default.
 # Each (classifier,precision) combo gets its own vocab/checkpoint/results dirs to
 # avoid concurrent-job races on a shared vocab cache file.
+# Set FLAT_WIDTH=<w> with CLASSIFIER=flat for a flat baseline of two hidden layers
+# of width w (capacity-matched baselines of the paper: 2768 for ~10.7M parameters,
+# 1088 for ~2.36M weights evaluated per read), e.g.
+#   sbatch --export=ALL,CLASSIFIER=flat,FLAT_WIDTH=2768 scripts/slurm/slurm_run_cv.sh
+# Its results go to results/cv_flat_binary_w<w>.
 # After all 5 tasks of a combo complete, run:
 #   python3 src/aggregate_cv_results.py --results_dir results/cv_<tag> --out_csv results/cv_results_<tag>.csv
 
@@ -27,6 +32,12 @@ IMAGE_SIF="$WORKDIR/patbinn.sif"
 CLASSIFIER="${CLASSIFIER:-hierarchical}"
 PRECISION="${PRECISION:-binary}"
 TAG="${CLASSIFIER}_${PRECISION}"
+# For the flat classifier only the expert hidden sizes are used (see run_cv.run_fold_flat)
+HIDDEN="1024 128"
+if [[ -n "${FLAT_WIDTH:-}" ]]; then
+    HIDDEN="$FLAT_WIDTH $FLAT_WIDTH"
+    TAG="${TAG}_w${FLAT_WIDTH}"
+fi
 
 mkdir -p "$WORKDIR/checkpoints/cv_$TAG" "$WORKDIR/results/cv_$TAG" "$WORKDIR/data/vocab_$TAG" "$WORKDIR/data/manifests_$TAG"
 
@@ -44,7 +55,7 @@ apptainer exec --nv \
     --only_fold "${SLURM_ARRAY_TASK_ID}" \
     --classifier "$CLASSIFIER" \
     --precision "$PRECISION" \
-    --max_kmers 1024 --router_hidden_sizes 1024 128 --expert_hidden_sizes 1024 128 \
+    --max_kmers 1024 --router_hidden_sizes 1024 128 --expert_hidden_sizes $HIDDEN \
     --router_epochs 30 --expert_epochs 30 \
     --checkpoints_dir "checkpoints/cv_$TAG" \
     --vocab_dir "data/vocab_$TAG" \

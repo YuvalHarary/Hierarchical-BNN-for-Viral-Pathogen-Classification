@@ -1,0 +1,15 @@
+metric,value
+n_samples,654
+n_reads,4183826
+vocab_size,1024
+max_kmers_per_150bp_read,146
+occupancy_mean,128.2669
+occupancy_sd,10.1051
+occupancy_min,6
+occupancy_max,146
+occupancy_mean_pct_of_vector,12.5261
+first_layer_rows,1024
+first_layer_term_min,-188
+first_layer_term_max,186
+first_layer_term_mean,-0.2756
+first_layer_term_sd,32.1418

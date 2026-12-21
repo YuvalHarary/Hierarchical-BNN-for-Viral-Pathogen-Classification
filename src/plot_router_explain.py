@@ -88,7 +88,7 @@ def plot_top_kmers(matrix_rows, out_path, per_family=6):
     print(f"  wrote {out_path}")
 
 
-def plot_validation(mi_rows, matrix_rows, refs_dir, out_path, label_top=6):
+def plot_validation(mi_rows, matrix_rows, genome_manifest, out_path, gc_csv=None, label_top=6):
     """Two independent checks on the attribution, neither consulting the model.
 
     Left  - attribution against per-k-mer mutual information. Near-zero
@@ -98,7 +98,7 @@ def plot_validation(mi_rows, matrix_rows, refs_dir, out_path, label_top=6):
             top-attributed k-mers. Strong correlation, because the router does
             recover an aggregate compositional property.
     """
-    import glob, os
+    from genome_stats import genome_composition, family_gc
 
     def gc(seq):
         return sum(c in "GC" for c in seq) / len(seq)
@@ -134,20 +134,9 @@ def plot_validation(mi_rows, matrix_rows, refs_dir, out_path, label_top=6):
     axl.grid(alpha=0.2)
 
     # ---- right: genome GC vs attribution GC
+    # (G+C)/(A+C+G+T) over the genomes of the manifest, ambiguous bases excluded.
     families = [c for c in matrix_rows[0] if c != "kmer"]
-    true_gc = {}
-    for fam in families:
-        g = n = 0
-        for fa in glob.glob(os.path.join(refs_dir, fam, "*", "*.fasta")):
-            with open(fa) as f:
-                for line in f:
-                    if line.startswith(">"):
-                        continue
-                    seq = line.strip().upper()
-                    g += seq.count("G") + seq.count("C")
-                    n += len(seq)
-        if n:
-            true_gc[fam] = g / n
+    true_gc = family_gc(genome_composition(genome_manifest))
 
     xs, ys, names = [], [], []
     for fam in families:
@@ -160,6 +149,20 @@ def plot_validation(mi_rows, matrix_rows, refs_dir, out_path, label_top=6):
 
     if xs:
         r_p = pearson(xs, ys)
+        try:
+            from scipy import stats
+            p_val = float(stats.pearsonr(xs, ys)[1])
+        except ImportError:
+            p_val = float("nan")
+        print(f"  genome GC vs GC of top-20 k-mers: Pearson r = {r_p:.3f}, "
+              f"p = {p_val:.2g}, {len(xs)} families")
+        if gc_csv:
+            with open(gc_csv, "w", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(["family", "genome_gc", "top20_kmer_gc"])
+                for nm, x, y in zip(names, xs, ys):
+                    w.writerow([nm, f"{x:.4f}", f"{y:.4f}"])
+            print(f"  wrote {gc_csv}")
         axr.scatter(xs, ys, s=46, color=COLOR_HI, linewidth=0, zorder=3)
         xmid = (min(xs) + max(xs)) / 2
         # Labels sit on the side of the point facing the middle of the axis.
@@ -203,7 +206,10 @@ def main():
     p.add_argument("--per_family", type=int, default=4)
     p.add_argument("--ext", default="png", choices=["png", "pdf", "svg"],
                    help="output format; pdf keeps the text as vectors, which print cleanly")
-    p.add_argument("--refs_dir", default="data/refs")
+    p.add_argument("--genome_manifest", default="data/manifests/genome_manifest_multi.csv",
+                   help="the reference genomes whose GC content the attribution is checked against")
+    p.add_argument("--gc_csv", default="results/router_shap_gc.csv",
+                   help="genome GC and top-k-mer GC per family, the points of the right panel")
     args = p.parse_args()
 
     os.makedirs(args.out_dir, exist_ok=True)
@@ -217,8 +223,9 @@ def main():
     print("Validation (MI null + GC recovery):")
     mi_rows = read_csv(args.mi_csv)
     if mi_rows and rows:
-        plot_validation(mi_rows, rows, args.refs_dir,
-                        os.path.join(args.out_dir, f"router_shap_validation.{args.ext}"))
+        plot_validation(mi_rows, rows, args.genome_manifest,
+                        os.path.join(args.out_dir, f"router_shap_validation.{args.ext}"),
+                        gc_csv=args.gc_csv)
 
 
 if __name__ == "__main__":

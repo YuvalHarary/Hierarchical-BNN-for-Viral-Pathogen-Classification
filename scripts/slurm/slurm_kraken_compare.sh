@@ -28,18 +28,20 @@ rows = load_cv_manifest('data/manifests/cv_sample_manifest.csv')
 write_fold_manifest(rows, 1, 5, 'data/manifests/cv_fold1_sample_manifest.csv')
 "
 
-# Kraken2 side: build a DB from exactly fold 1's non-test genomes, then classify
+# Kraken2 side: build a DB from exactly the genomes PatBiNN's weights are trained on (fold 1: not the
+# test fold, not the validation fold 2), then classify
 # the same corrupted reads PatBiNN sees, across the same error sweep.
 apptainer exec --bind "$WORKDIR":/workspace --pwd /workspace "$KRAKEN_SIF" \
     python3 src/compare_kraken2.py --build \
-    --db data/kraken2_db_fold1 \
+    --db data/kraken2_db_fold1_train \
     --genome_manifest data/manifests/genome_manifest_multi.csv \
     --sample_manifest data/manifests/cv_fold1_sample_manifest.csv \
-    --test_fold 1
+    --test_fold 1 \
+    --val_fold 2
 
 apptainer exec --bind "$WORKDIR":/workspace --pwd /workspace "$KRAKEN_SIF" \
     python3 src/compare_kraken2.py --classify \
-    --db data/kraken2_db_fold1 \
+    --db data/kraken2_db_fold1_train \
     --genome_manifest data/manifests/genome_manifest_multi.csv \
     --sample_manifest data/manifests/cv_fold1_sample_manifest.csv \
     --test_fold 1 \

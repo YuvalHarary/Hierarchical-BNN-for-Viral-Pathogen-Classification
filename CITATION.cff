@@ -1,0 +1,65 @@
+cff-version: 1.2.0
+title: "Hierarchical Binary Neural Network for Viral Pathogen Classification in Content-Addressable Memory: 58-class evaluation"
+message: "If you use this software, please cite the journal paper below and the DATE 2026 paper that describes the fabricated chip."
+type: software
+authors:
+  - family-names: Harary
+    given-names: Yuval
+  - family-names: Rechef
+    given-names: Eyal
+  - family-names: Sharoni
+    given-names: Almog
+  - family-names: Garzón
+    given-names: Esteban
+  - family-names: Yavits
+    given-names: Leonid
+license: MIT
+repository-code: "https://github.com/YuvalHarary/Hierarchical-BNN-for-Viral-Pathogen-Classification"
+abstract: >-
+  Code, data manifests and results behind a hierarchical binary neural network
+  that assigns a single 150 bp Illumina read to one of 58 viral classes
+  spanning eight families, through a family router and one of eight per-family
+  experts. Accuracy is established by genome-level five-fold cross validation
+  over simulated reads from 542 NCBI isolates, by bit-accurate simulation of
+  the in-CAM computation of the fabricated PatBiNN chip.
+keywords:
+  - binary neural networks
+  - content-addressable memory
+  - processing-in-memory
+  - viral genome classification
+  - hierarchical classification
+preferred-citation:
+  type: article
+  title: "Hierarchical Binary Neural Network for Viral Pathogen Classification in Content-Addressable Memory"
+  authors:
+    - family-names: Harary
+      given-names: Yuval
+    - family-names: Rechef
+      given-names: Eyal
+    - family-names: Sharoni
+      given-names: Almog
+    - family-names: Garzón
+      given-names: Esteban
+    - family-names: Yavits
+      given-names: Leonid
+  journal: "Computers in Biology and Medicine"
+  year: 2026
+  notes: "Under review. Volume, pages and DOI to be added on publication."
+references:
+  - type: conference-paper
+    title: "PatBiNN: A 65 nm Processing-in-CAM Based BNN Implementation for Pathogen Genome Classification"
+    authors:
+      - family-names: Harary
+        given-names: Yuval
+      - family-names: Sharoni
+        given-names: Almog
+      - family-names: Garzón
+        given-names: Esteban
+      - family-names: Yavits
+        given-names: Leonid
+    collection-title: "2026 Design, Automation & Test in Europe Conference (DATE)"
+    publisher:
+      name: IEEE
+    start: 1
+    end: 7
+    year: 2026

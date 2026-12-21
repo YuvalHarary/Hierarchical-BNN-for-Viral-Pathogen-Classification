@@ -1,0 +1,3 @@
+resolution,n_samples,n_reads,per_read_family_acc,per_read_leaf_acc,sample_family_acc,sample_leaf_acc_pipeline,sample_decisions_changed,sample_outcomes_changed
+exact,654,130784,96.2113,90.5669,100.0000,98.4709,0,0
+hd_step_4,654,130784,96.1402,90.2473,100.0000,98.3180,2,1

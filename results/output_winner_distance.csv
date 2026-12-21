@@ -1,0 +1,3 @@
+stage,n_reads,output_width,min,median,p95,max,last_level,pct_beyond_last_level
+router,130784,128,16,32,45,58,36,27.6548
+expert,130784,128,12,37,50,66,36,52.7167

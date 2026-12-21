@@ -16,14 +16,15 @@ write_fold_manifest(rows, 1, 5, 'data/manifests_kraken/cv_fold1_sample_manifest.
 
 apptainer exec --bind "$WORKDIR":/workspace --pwd /workspace "$KRAKEN_SIF" \
     python3 src/compare_kraken2.py --build \
-    --db data/kraken2_db_fold1 \
+    --db data/kraken2_db_fold1_train \
     --genome_manifest data/manifests/genome_manifest_multi.csv \
     --sample_manifest data/manifests_kraken/cv_fold1_sample_manifest.csv \
-    --test_fold 1
+    --test_fold 1 \
+    --val_fold 2
 
 apptainer exec --bind "$WORKDIR":/workspace --pwd /workspace "$KRAKEN_SIF" \
     python3 src/compare_kraken2.py --classify \
-    --db data/kraken2_db_fold1 \
+    --db data/kraken2_db_fold1_train \
     --genome_manifest data/manifests/genome_manifest_multi.csv \
     --sample_manifest data/manifests_kraken/cv_fold1_sample_manifest.csv \
     --test_fold 1 \

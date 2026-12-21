@@ -42,6 +42,9 @@ Outputs:
   results/router_shap_mi.csv      per-k-mer attribution vs mutual information
   results/router_shap_matrix.csv  full family x k-mer matrix of mean |phi|
   results/router_shap_stats.csv   summary statistics at each permutation count
+  results/router_shap_extreme_kmers.csv   the most and least informative k-mers,
+                                  and the family posterior given the top one
+                                  (--mi_only rewrites this file alone)
 
 Run from the repository root:
 
@@ -185,6 +188,47 @@ def mutual_information(features, labels, n_classes):
     return mi.clamp(min=0.0)
 
 
+def report_extreme_kmers(mi, pool_reads, pool_labels, idx_to_kmer, family_names, csv_path):
+    """The most and least informative k-mers, and what the top one is worth.
+
+    These are the concrete figures quoted in the paper, so they are computed
+    and written here, not derived by hand. Population: the balanced pool, so
+    every family has the same prior.
+    """
+    n_fam = len(family_names)
+    top_j = int(torch.argmax(mi)); low_j = int(torch.argmin(mi))
+    top, low = idx_to_kmer[top_j], idx_to_kmer[low_j]
+    present = pool_reads[:, top_j] > 0
+    bits = math.log2(n_fam)
+    rows = [
+        ("pool_reads", "", "", len(pool_reads)),
+        ("most_informative_bits", top, "", f"{float(mi[top_j]):.6f}"),
+        ("most_informative_pct_of_family_information", top, "", f"{float(mi[top_j]) / bits * 100:.4f}"),
+        ("most_informative_present_in_pct_of_reads", top, "", f"{float(present.float().mean()) * 100:.4f}"),
+        ("least_informative_bits", low, "", f"{float(mi[low_j]):.6f}"),
+        ("least_informative_pct_of_family_information", low, "", f"{float(mi[low_j]) / bits * 100:.4f}"),
+    ]
+    print(f"\nMost informative k-mer: {top} at {mi[top_j]:.4f} bits "
+          f"({mi[top_j]/bits*100:.2f}% of the {bits:.0f}-bit family question), "
+          f"present in {float(present.float().mean())*100:.1f}% of {len(pool_reads)} reads")
+    print(f"Least informative k-mer: {low} at {mi[low_j]:.5f} bits "
+          f"({mi[low_j]/bits*100:.3f}%)")
+    if present.any():
+        print(f"  {'family':<18}{'P(family)':>11}{'P(family | present)':>22}")
+        for f, name in enumerate(family_names):
+            prior = float((pool_labels == f).float().mean())
+            post = float((pool_labels[present] == f).float().mean())
+            print(f"  {name:<18}{prior*100:10.1f}%{post*100:21.1f}%")
+            rows.append(("prior_pct", top, name, f"{prior * 100:.4f}"))
+            rows.append(("posterior_given_present_pct", top, name, f"{post * 100:.4f}"))
+    os.makedirs(os.path.dirname(csv_path) or ".", exist_ok=True)
+    with open(csv_path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["quantity", "kmer", "family", "value"])
+        w.writerows(rows)
+    print(f"wrote {csv_path}")
+
+
 def spearman(a, b):
     def rank(v):
         order = torch.argsort(v)
@@ -221,6 +265,11 @@ def main():
     p.add_argument("--mi_csv", default="results/router_shap_mi.csv")
     p.add_argument("--matrix_csv", default="results/router_shap_matrix.csv")
     p.add_argument("--stats_csv", default="results/router_shap_stats.csv")
+    p.add_argument("--extreme_kmers_csv", default="results/router_shap_extreme_kmers.csv")
+    p.add_argument("--mi_only", action="store_true",
+                   help="skip the Shapley estimate and write only --extreme_kmers_csv. The "
+                        "balanced pool is drawn by its own seeded generator, so this "
+                        "reproduces the mutual information of a full run exactly")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--device", default="auto")
     args = p.parse_args()
@@ -259,6 +308,12 @@ def main():
                              for f, v in pool.items()])
     print(f"  balanced pool: {len(pool_reads)} reads, "
           f"{min(len(v) for v in pool.values())} to {max(len(v) for v in pool.values())} per family")
+    if args.mi_only:
+        mi = mutual_information(pool_reads, pool_labels, n_fam)
+        report_extreme_kmers(mi, pool_reads, pool_labels, idx_to_kmer, family_names,
+                             args.extreme_kmers_csv)
+        return
+
     bg_idx = torch.randperm(len(pool_reads))[: args.background]
     backgrounds = pool_reads[bg_idx].to(device)
 
@@ -345,24 +400,8 @@ def main():
             w.writerow({kk: (f"{v:.6f}" if isinstance(v, float) else v) for kk, v in row.items()})
     print(f"wrote {args.stats_csv}")
 
-    # The single most and least informative k-mers, and what the top one is
-    # actually worth: these are the concrete figures quoted in the paper, so
-    # they are reported here rather than derived by hand. Population: the
-    # balanced pool, so every family has the same prior.
-    top_j = int(torch.argmax(mi)); low_j = int(torch.argmin(mi))
-    present = pool_reads[:, top_j] > 0
-    bits = math.log2(n_fam)
-    print(f"\nMost informative k-mer: {idx_to_kmer[top_j]} at {mi[top_j]:.4f} bits "
-          f"({mi[top_j]/bits*100:.2f}% of the {bits:.0f}-bit family question), "
-          f"present in {float(present.float().mean())*100:.1f}% of {len(pool_reads)} reads")
-    print(f"Least informative k-mer: {idx_to_kmer[low_j]} at {mi[low_j]:.5f} bits "
-          f"({mi[low_j]/bits*100:.3f}%)")
-    if present.any():
-        print(f"  {'family':<18}{'P(family)':>11}{'P(family | present)':>22}")
-        for f, name in enumerate(family_names):
-            prior = float((pool_labels == f).float().mean())
-            post = float((pool_labels[present] == f).float().mean())
-            print(f"  {name:<18}{prior*100:10.1f}%{post*100:21.1f}%")
+    report_extreme_kmers(mi, pool_reads, pool_labels, idx_to_kmer, family_names,
+                         args.extreme_kmers_csv)
 
     print("\nTop k-mers per family:")
     for fam, name in enumerate(family_names):

@@ -221,19 +221,22 @@ substitution rate far above any real Illumina run.
 `results/patbinn_fold1_error_sweep.csv`,
 `results/canonical_fold1_error_sweep.csv`; all fold 1, 654 specimens.*
 
-Kraken2's database is built from exactly the genomes PatBiNN was allowed to
-train on (every genome outside the held-out test fold), so neither method has
-seen a test isolate. Both are scored on byte-identical reads, corrupted by the
+Kraken2's database is built from exactly the 324 genomes PatBiNN's weights are
+trained on (`src/compare_kraken2.py --build --classify`, whose defaults are
+`--test_fold 1 --val_fold 2`; the genomes are listed in
+`results/kraken2_reference_genomes.csv`): the
+validation fold is excluded as well as the test fold, so the two methods draw on
+the same reference genomes and neither has seen a test isolate. Both are scored on byte-identical reads, corrupted by the
 same function with the same seed.
 
 | Error | Kraken2 per-read | PatBiNN per-read | Kraken2 unclassified | Kraken2 lenient | Kraken2 fair | PatBiNN specimen | Canonical specimen |
 |---|---|---|---|---|---|---|---|
-| 0% | 87.89% | **90.57%** | 8.20% | 97.55% | 91.13% | **98.47%** | 99.08% |
-| 2% | **84.84%** | 81.53% | 10.51% | 98.17% | 91.59% | **98.47%** | 98.78% |
-| 4% | **79.47%** | 68.35% | 15.15% | 98.17% | 88.53% | 98.17% | 98.47% |
-| 6% | **68.77%** | 54.32% | 25.42% | 97.25% | 81.50% | 96.64% | 98.01% |
-| 8% | **53.83%** | 42.30% | 40.83% | 95.87% | 73.09% | **96.18%** | 94.95% |
-| 10% | **37.92%** | 32.47% | 57.91% | 95.11% | 33.64% | 94.04% | 76.76% |
+| 0% | **91.47%** | 90.57% | 4.85% | 98.17% | 93.88% | **98.47%** | 99.08% |
+| 2% | **89.61%** | 81.53% | 5.99% | 98.47% | 94.19% | 98.47% | 98.78% |
+| 4% | **85.21%** | 68.35% | 9.59% | 98.01% | 93.73% | **98.17%** | 98.47% |
+| 6% | **74.80%** | 54.32% | 19.63% | **97.25%** | 90.67% | 96.64% | 98.01% |
+| 8% | **59.05%** | 42.30% | 35.78% | **96.48%** | 83.18% | 96.18% | 94.95% |
+| 10% | **41.80%** | 32.47% | 54.16% | **95.41%** | 37.46% | 94.04% | 76.76% |
 
 Two scoring conventions are reported for Kraken2 because it can decline to
 classify a read:
@@ -244,27 +247,37 @@ classify a read:
   PatBiNN is held to, since PatBiNN has no abstention mechanism and must answer
   for every read.
 
-### This is a parity claim, and should not be upgraded to a win
+### What the comparison supports
 
-- On **clean reads** the two are close, with PatBiNN slightly ahead per read
-  (90.57% vs 87.89%) and at the specimen level (98.47% vs 97.55% lenient).
-- **Under noise Kraken2 is clearly more robust per read**: 74.69% vs 61.22% at
-  5% error, and the gap widens from 2% onward. Kraken2 needs a single surviving
-  exact k-mer match; a bag-of-k-mers vector degrades globally. This is a real
-  and material advantage for Kraken2.
-- Kraken2's failure mode is **abstention** (8% → 58% unclassified), not
-  misclassification. Under its own lenient convention it therefore looks nearly
-  flat across the whole sweep; under the fair convention it falls off a cliff
-  at 10%. Neither view alone is honest on its own, which is why both are
-  reported.
+The result depends on the level and on how Kraken2's abstentions are scored, so
+the three statements below are stated separately and match the paper's abstract.
 
-The supportable claim is **comparable accuracy from a far smaller, wholly
-binary computation** (a network of ~6-10M binary weights against a multi-GB
-k-mer database), not superior accuracy.
+- **Per read, Kraken2 leads at every error rate**, uncorrupted reads included
+  (91.47% vs 90.57% clean; 80.69% vs 61.22% at 5% error). Kraken2 needs a
+  single surviving exact k-mer match; a bag-of-k-mers vector degrades
+  globally. This is a real and material advantage for Kraken2.
+- **Per sample, with abstentions excluded** (the *lenient* column, Kraken2's own
+  convention), the two stay within 1.4 points of each other and McNemar's test
+  on the 654 paired decisions finds no significant difference at any error rate
+  (smallest p = 0.24). This is a no-significant-difference result, not a win
+  for either side. PatBiNN has no abstention mechanism, so this rule holds the
+  two to different standards.
+- **Per sample, with abstentions counted as errors** (the *fair* column, the
+  standard PatBiNN is held to), PatBiNN leads at every error rate, from 98.47%
+  vs 93.88% clean to 94.04% vs 37.46% at 10% error, significant at every rate
+  (largest p = 9e-6). This lead is produced by Kraken2's abstentions: its
+  unclassified fraction rises from 5% to 54%, and once it passes one half the
+  abstaining reads carry the vote of a sample.
 
-Note the canonical 512-bit encoding tracks or beats the 1024-bit model
-everywhere up to 8% error, then **collapses at 10%** (76.76%): halving the
-activation vector leaves too little redundancy to absorb that much corruption.
+PatBiNN's side of the comparison is a network of 10.7M parameters, nearly all
+single-bit weights; Kraken2's is an index over 11.2 Mbp of reference sequence.
+The repository measures neither's compute or memory cost, so no claim is made
+about it.
+
+Note the canonical 512-bit encoding matches or beats the 1024-bit model up to
+7% error, falls behind at 8% (94.95% vs 96.18%), and **collapses at 10%**
+(76.76%): halving the activation vector leaves too little redundancy to absorb
+that much corruption.
 
 ---
 

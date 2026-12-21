@@ -1,0 +1,13 @@
+metric,value
+k,6
+possible_kmers,4096
+retained_kmers,1024
+discarded_kmers,3072
+training_samples,1944
+reads_ranked_per_sample,500
+document_frequency_at_cutoff,1921
+max_document_frequency_discarded,1921
+family_entropy_bits,2.927487
+retained_mean_information_pct_of_entropy,0.2935
+discarded_mean_information_pct_of_entropy,5.0720
+discarded_over_retained,17.2819

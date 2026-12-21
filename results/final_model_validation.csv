@@ -1,0 +1,10 @@
+stage,family,val_acc
+router,,98.72
+expert,Coronaviridae,99.91
+expert,Flaviviridae,99.07
+expert,Filoviridae,99.68
+expert,Hepadnaviridae,94.99
+expert,Retroviridae,98.19
+expert,Herpesviridae,89.87
+expert,Picornaviridae,87.25
+expert,Paramyxoviridae,99.93

@@ -43,6 +43,9 @@ MODULES = [
     "sweep_experts", "sweep_read_counts", "sweep_router",
     "compare_kraken2", "plot_results",
     "explain_router", "abstain_router", "compare_shap_runs",
+    "significance_tests",
+    "genome_stats", "routing_difficulty", "input_statistics",
+    "analyse_k6_vocabulary", "sweep_output_resolution",
 ]
 
 # Result files and the metric columns that must be fully populated.
@@ -61,6 +64,8 @@ RESULT_SPECS = {
     "results/kraken2_error_sweep.csv": ["per_read_variant_acc", "pct_unclassified"],
     "results/kraken2_sample_acc_normalized.csv": ["sample_variant_acc_lenient",
                                                    "sample_variant_acc_strict"],
+    "results/output_resolution.csv": ["per_read_leaf_acc", "sample_leaf_acc_pipeline"],
+    "results/encoding_table.csv": ["router_params", "expert_params_total"],
 }
 
 
