@@ -1,7 +1,7 @@
 # PatBiNN, 58-class evaluation
 
 Code, data manifests and results behind the 58-class hierarchical classifier
-of the PatBiNN journal paper (*Computers in Biology and Medicine*, under review). The classifier
+of PatBiNN. The classifier
 is a hardware-oriented **binarized neural network** that assigns a single
 150 bp Illumina read to one of 58 virus variants through a two-stage
 **mixture of experts**: a family router, then one of eight per-family variant
@@ -242,21 +242,10 @@ instead, see [scripts/README.md](scripts/README.md).
 
 ## Citation
 
-If you use this work, please cite the journal paper once it is published
-(placeholder below) and the DATE paper that describes the fabricated chip.
-[CITATION.cff](CITATION.cff) carries the same information.
+If you use this work, please cite the DATE paper that describes the fabricated
+chip. [CITATION.cff](CITATION.cff) carries the same information.
 
 ```bibtex
-@article{harary2026hierarchical,
-  title   = {Hierarchical Binary Neural Network for Viral Pathogen
-             Classification in Content-Addressable Memory},
-  author  = {Harary, Yuval and Rechef, Eyal and Sharoni, Almog and
-             Garz{\'o}n, Esteban and Yavits, Leonid},
-  journal = {Computers in Biology and Medicine},
-  year    = {2026},
-  note    = {Under review. TODO: volume, pages and DOI on publication}
-}
-
 @inproceedings{harary2026patbinn,
   title        = {PatBiNN: A 65 nm Processing-in-CAM Based BNN Implementation
                   for Pathogen Genome Classification},
