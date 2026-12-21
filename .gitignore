@@ -4,6 +4,18 @@
 # Papers are kept local; this repository is the code and the data record only.
 *.pdf
 
+# Manuscript sources, build files and submission archives (LaTeX, Word, Overleaf).
+*.zip
+*.tex
+*.bib
+*.bbl
+*.blg
+*.aux
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.docx
+
 # Internal lab / cluster documentation
 
 # Local AI-assistant context
