@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 title: "PatBiNN 58-class evaluation: code, manifests and results"
-message: "If you use this software, please cite the DATE 2026 paper that describes the fabricated chip."
+message: "If you use this software, the manifests or the results, please cite the DATE 2026 paper below and the accompanying article once it is published."
 type: software
 authors:
   - family-names: Harary
@@ -20,8 +20,8 @@ abstract: >-
   that assigns a single 150 bp Illumina read to one of 58 viral classes
   spanning eight families, through a family router and one of eight per-family
   experts. Accuracy is established by genome-level five-fold cross validation
-  over simulated reads from 542 NCBI isolates, by bit-accurate simulation of
-  the in-CAM computation of the fabricated PatBiNN chip.
+  over simulated reads from 542 NCBI isolates, by functional simulation of
+  binary inference.
 keywords:
   - binary neural networks
   - content-addressable memory

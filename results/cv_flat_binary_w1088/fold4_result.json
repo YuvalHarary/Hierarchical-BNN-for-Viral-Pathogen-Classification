@@ -1,0 +1,13 @@
+{
+  "fold": 4,
+  "classifier": "flat",
+  "precision": "binary",
+  "hidden_sizes": [
+    1088,
+    1088
+  ],
+  "val_acc": 84.37594026094806,
+  "per_read_leaf_acc": 83.25167076290518,
+  "sample_leaf_acc": 99.36507936507937,
+  "n_test_samples": 630
+}

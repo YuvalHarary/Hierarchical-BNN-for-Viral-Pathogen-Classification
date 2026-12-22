@@ -64,8 +64,9 @@ knowing about before changing this file:
 
 Fixing them recovered enough additional isolates that **no class is represented
 by a single genome any more**: every one of the 58 classes now has at least 3
-independent isolates and therefore receives a genuine held-out-genome test in
-every fold.
+isolates. Classes with fewer than five isolates are absent from some folds
+(see the fold composition in the supplementary material), so a class receives a
+held-out-genome test in as many folds as it has isolates, at most five.
 
 ## 2. Read simulation (`data/simulate_reads.py`)
 

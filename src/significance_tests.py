@@ -102,6 +102,21 @@ def paired_t(a, b):
     return mean, t, df, _betainc(df / 2.0, 0.5, df / (df + t * t))
 
 
+def paired_t_corrected(a, b, test_train_ratio=1.0 / 3.0):
+    """Paired t-test with the variance correction of Nadeau and Bengio (2003) for the overlap
+    between the training sets of cross-validation folds. Each fold here trains on three folds
+    and tests on one, so the ratio of test to training samples is 1/3. Returns (t, p)."""
+    d = [x - y for x, y in zip(a, b)]
+    n = len(d)
+    mean = sum(d) / n
+    sd = math.sqrt(sum((x - mean) ** 2 for x in d) / (n - 1))
+    if sd == 0:
+        return float("inf"), 0.0
+    t = mean / (sd * math.sqrt(1.0 / n + test_train_ratio))
+    df = n - 1
+    return t, _betainc(df / 2.0, 0.5, df / (df + t * t))
+
+
 # --------------------------------------------------------------------------- cross validation
 def _fold_column(path, column):
     with open(path, newline="") as f:
@@ -119,13 +134,15 @@ def cv_tests(args):
     out = []
     for name, hier, flat in pairs:
         mean, t, df, p = paired_t(hier, flat)
+        t_c, p_c = paired_t_corrected(hier, flat)
         out.append({
             "comparison": "hierarchical_vs_flat", "metric": name, "n_folds": len(hier),
             "hierarchical_mean": sum(hier) / len(hier), "flat_mean": sum(flat) / len(flat),
             "mean_difference": mean, "t": t, "df": df, "p_value": p,
+            "t_corrected": t_c, "p_value_corrected": p_c,
         })
         print(f"hierarchical vs flat, {name}: mean difference {mean:.2f} points, "
-              f"t({df}) = {t:.2f}, p = {p:.2g}")
+              f"t({df}) = {t:.2f}, p = {p:.2g}; overlap-corrected t = {t_c:.2f}, p = {p_c:.2g}")
     _write(args.cv_out_csv, out)
 
 

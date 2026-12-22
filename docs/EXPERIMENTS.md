@@ -68,8 +68,9 @@ leakage-prevention mechanics.
 | Retroviridae | 3 | 21 | 4-10 | HIV-1-subtype-C (4) |
 | **Total** | **58** | **542** | **3-10** (mean 9.3) | |
 
-**Every class is backed by at least 3 independent isolates**, so every class
-receives a genuine held-out-genome test. This was not always true, see below.
+**Every class is backed by at least 3 isolates**, so every class receives a
+held-out-genome test in at least three of the five folds; the classes with at least
+5 isolates are tested in every fold. This was not always true, see below.
 
 ### A resolved limitation, recorded because it shaped earlier results
 
@@ -156,12 +157,14 @@ what each file contains.
 |---|---|---|
 | Hierarchical MoE, binary | 5/5 | `cv_hierarchical_binary/`, `cv_results.csv` |
 | Hierarchical MoE, float32 | 5/5 | `cv_hierarchical_float32/`, `cv_results_float32.csv` |
-| Flat 58-way baseline, binary | 5/5 | `cv_flat_binary/`, `cv_results_flat.csv` |
+| Flat 58-way baseline, binary, 1024×128 | 5/5 | `cv_flat_binary/`, `cv_results_flat.csv` |
+| Flat baseline, 1088×1088 (equal compute per read) | 5/5 | `cv_flat_binary_w1088/`, `cv_results_flat_w1088.csv` |
+| Flat baseline, 2768×2768 (equal parameters) | 5/5 | `cv_flat_binary_w2768/`, `cv_results_flat_w2768.csv` |
 | Router size/depth sweep | fold 1 | `router_sweep.csv` |
 | Expert size/depth sweep | fold 1 | `expert_sweep.csv` |
 | Input-encoding variants | fold 1 | `encoding_variants.csv` |
 | Read-count-to-confidence sweep | all 5 | `read_count_sweep.csv` |
-| Error-rate sweep | fold 4 | `error_rate_sweep.csv` |
+| Error-rate sweep, deployed model (earlier sweep, not in the paper) | fold 4 | `error_rate_sweep.csv` |
 | Error-rate sweep, fold-1 (for Kraken2) | fold 1 | `patbinn_fold1_error_sweep.csv` |
 | Error-rate sweep, canonical encoding | fold 1 | `canonical_fold1_error_sweep.csv` |
 | Kraken2 baseline | fold 1 | `kraken2_error_sweep.csv`, `kraken2_sample_acc_normalized.csv` |

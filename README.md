@@ -7,15 +7,18 @@ is a hardware-oriented **binarized neural network** that assigns a single
 **mixture of experts**: a family router, then one of eight per-family variant
 experts.
 
-Every accuracy figure here comes from **genome-level five-fold
-cross-validation** on 542 real NCBI isolates. Whole genomes are withheld from
+The headline accuracy figures come from **genome-level five-fold
+cross-validation** on 542 real NCBI isolates. The size and encoding sweeps, the
+Kraken2 comparison and the error-rate study use fold 1 only; the
+reads-per-sample sweep uses all five folds. Whole genomes are withheld from
 training, never merely some of their reads, so a model is only tested on
 viruses whose genome it has never seen.
 
-The 10-class classifier measured on the fabricated 65 nm chip is described in
-the DATE 2026 paper cited below. This repository covers the 58-class
-extension, which is evaluated by bit-accurate simulation of the in-CAM
-computation rather than on silicon.
+This repository contains the software side only: data construction, training,
+evaluation and the experiments. All accuracy figures come from a functional
+simulation of binary inference (`XNOR` and `POPCOUNT` with a majority
+threshold). Hardware is out of scope; see [Citation](#citation) for the work
+this builds on.
 
 ---
 
@@ -24,28 +27,39 @@ computation rather than on silicon.
 Five-fold mean ± standard deviation. *Per-sample* is the majority vote over
 a specimen's reads, the number that matters operationally. *Pipeline*
 per-read accuracy routes each read by the router's own prediction and needs
-family and variant both right: the 58-way task the flat baseline also
-solves. *Oracle* hands the expert the true family and so isolates the variant
+family and variant both right: the 58-way task the flat baselines also
+solve. *Oracle* hands the expert the true family and so isolates the variant
 stage.
 
 | Configuration | Per read, family | Per read, pipeline | Per read, oracle | **Per sample** |
 |---|---|---|---|---|
 | **Hierarchical, binary** | 97.76 ± 0.69 | 90.09 ± 1.74 | 91.91 ± 1.60 | **99.72 ± 0.62** |
 | Hierarchical, float32 | 99.57 ± 0.22 | 98.60 ± 0.48 | 98.87 ± 0.35 | 99.91 ± 0.14 |
-| Flat 58-way, binary | n/a | 43.55 ± 3.19 | n/a | 88.94 ± 4.17 |
+| Flat 58-way, 1024×128 (1.19 M parameters) | n/a | 43.55 ± 3.19 | n/a | 88.94 ± 4.17 |
+| Flat 58-way, 1088×1088 (2.36 M weights, equal compute per read) | n/a | 80.76 ± 5.85 | n/a | 98.80 ± 1.30 |
+| Flat 58-way, 2768×2768 (10.66 M parameters, equal size) | n/a | 92.87 ± 5.28 | n/a | 98.96 ± 1.85 |
 
 Four things this run establishes:
 
 1. **It generalizes to unseen genomes.** 99.72% per sample on wholly held-out
    isolates, every one of the 58 classes represented by at least three
    independent genomes.
-2. **The hierarchy does the work.** 90.09% against 43.55% per read on the
-   identical task, and 99.72% against 88.94% per sample.
+2. **The hierarchy buys compute, not accuracy at equal size.** A flat network
+   of the same 10.7 M parameters reaches 92.87% per read and 98.96% per sample,
+   not significantly different from the hierarchy (p = 0.39 and 0.24), but
+   evaluates 4.5 times as many weights per read. A flat network evaluating the
+   same 2.36 M weights per read reaches 80.76% per read: the hierarchy leads by
+   9.33 points (p = 0.018; 0.08 corrected for the overlap of the training sets)
+   and by 0.92 points per sample (p = 0.14, not significant). The earlier gap to
+   the 1.19 M flat network (43.55%) is a capacity effect.
 3. **Binarization is affordable.** The binary network gives up 0.18 points
    per sample against its float32 twin (99.72% against 99.91%), inside its
    own fold-to-fold spread, with every weight and activation held to ±1.
-4. **Two hidden layers are necessary.** No single-layer router reaches any
-   two-layer router per read (64.3 to 84.8% against 75.6 to 98.0%).
+4. **Router capacity matters, and depth helps.** Per read, single-layer routers
+   reach 64.3 to 84.8% and two-layer routers 75.6 to 97.1%; the widest
+   single-layer router (512, 84.8%) beats the narrowest two-layer one (128×64,
+   75.6%), and a three-layer router reaches 98.0% (`results/router_sweep.csv`,
+   fold 1).
 
 Macro-averaged over the 58 classes, the classifier reaches 89.20% precision,
 90.86% sensitivity and an F1 of 89.96%. Per-class, per-family and confusion
@@ -64,15 +78,15 @@ needs only a few surviving exact matches whereas a bag-of-k-mers vector
 degrades as a whole. Kraken2's failure mode is abstention: it leaves 5% of
 reads unclassified on clean data and 54% at 10% error.
 
-Per sample, the result depends on how Kraken2's abstentions are scored, and
-both rules are reported. Under Kraken2's own convention, a majority vote over
-only the reads it classifies, the two stay within 1.4 points of each other and
-McNemar's test finds no significant difference at any error rate. Under the
-standard PatBiNN is held to, in which every unclassified read counts as an
-incorrect vote, PatBiNN leads at every error rate, reaching 94.04% against
-37.46% at 10% error. PatBiNN has no abstention mechanism, so the second rule
-is the like-for-like one; the first is not claimed as a win in either
-direction.
+Per sample, Kraken2's unclassified reads are counted as incorrect votes, as
+every wrong read of PatBiNN is, so that both are held to a never-abstain
+standard. PatBiNN then leads at every error rate, reaching 94.04% against
+37.46% at 10% error (McNemar's test, p < 0.001 at every rate; descriptive,
+since the 654 samples are six replicates of 109 isolates). If Kraken2 instead
+votes only over the reads it classifies, discarding its abstentions, the two
+stay within 1.4 points of each other and the difference is not significant at
+any error rate. PatBiNN has no abstention mechanism, so the first rule is the
+like-for-like one.
 
 ### Interpretability
 
@@ -242,8 +256,9 @@ instead, see [scripts/README.md](scripts/README.md).
 
 ## Citation
 
-If you use this work, please cite the DATE paper that describes the fabricated
-chip. [CITATION.cff](CITATION.cff) carries the same information.
+If you use this code, the manifests or the results, please cite the work this
+repository builds on, and the accompanying article on the 58-class evaluation
+once it is published (its reference will be added here):
 
 ```bibtex
 @inproceedings{harary2026patbinn,
@@ -256,6 +271,10 @@ chip. [CITATION.cff](CITATION.cff) carries the same information.
   organization = {IEEE}
 }
 ```
+
+[CITATION.cff](CITATION.cff) carries the same information. If you use the
+Kraken2 comparison, please also cite Kraken2 (Wood, Lu and Langmead, *Genome
+Biology*, 2019).
 
 ## License
 

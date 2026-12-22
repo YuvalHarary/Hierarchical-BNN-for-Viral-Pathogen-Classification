@@ -12,7 +12,7 @@ The label is not a single taxonomic rank. It is the level at which a family is c
 | Family | Classes | Isolates | What one class is |
 |---|---|---|---|
 | Coronaviridae | 7 | 70 | Distinct human coronaviruses. Six are separate ICTV species; SARS-CoV-1 and SARS-CoV-2 are two viruses within the single species *Severe acute respiratory syndrome-related coronavirus*. |
-| Flaviviridae | 8 | 80 | Separate species. The four dengue classes are the four dengue serotypes, which ICTV also treats as four species. |
+| Flaviviridae | 8 | 80 | Mostly separate species. The four dengue classes are the four dengue serotypes, which ICTV treats as one species. |
 | Filoviridae | 8 | 64 | Mostly separate species: the five ebolaviruses and Lloviu cuevavirus. Marburg and Ravn are two viruses within the single species *Marburg marburgvirus*. |
 | Hepadnaviridae | 8 | 71 | Genotypes A to H of one species, hepatitis B virus. This is the finest-grained split in the taxonomy, and the only family whose classes are all one species. |
 | Retroviridae | 3 | 21 | Two HIV-1 subtypes (clades B and C of one species) plus HIV-2, a separate species. |

@@ -13,11 +13,14 @@ Figures are **not** checked in; regenerate them with
 |---|---|
 | `cv_hierarchical_binary/fold{0..4}_result.json` | Per-fold metrics, hierarchical MoE, binary. **The main result** |
 | `cv_hierarchical_float32/fold{0..4}_result.json` | Per-fold metrics, float32 precision control |
-| `cv_flat_binary/fold{0..4}_result.json` | Per-fold metrics, flat 58-way baseline |
+| `cv_flat_binary/fold{0..4}_result.json` | Per-fold metrics, flat 58-way baseline, `1024×128` (1.19 M parameters) |
+| `cv_flat_binary_w1088/fold{0..4}_result.json` | Per-fold metrics, flat baseline `1088×1088`: 2.36 M weights, the number the hierarchy evaluates per read |
+| `cv_flat_binary_w2768/fold{0..4}_result.json` | Per-fold metrics, flat baseline `2768×2768`: 10.66 M parameters, the size of the complete hierarchy |
 | `cv_results.csv` | The five hierarchical-binary folds aggregated |
 | `cv_results_float32.csv` | The five float32 folds aggregated |
-| `cv_results_flat.csv` | The five flat-baseline folds aggregated |
-| `significance_cv.csv` | Paired t-test of hierarchical against flat across the five folds (`src/significance_tests.py --cv`) |
+| `cv_results_flat.csv` | The five flat-baseline folds aggregated (`1024×128`) |
+| `cv_results_flat_w1088.csv`, `cv_results_flat_w2768.csv` | The same for the two larger flat baselines |
+| `significance_cv.csv`, `significance_cv_flat_w1088.csv`, `significance_cv_flat_w2768.csv` | Paired t-test of hierarchical against each flat baseline across the five folds (`src/significance_tests.py --cv --cv_flat <csv> --cv_out_csv <csv>`); `p_value_corrected` applies the Nadeau-Bengio correction for overlapping training sets |
 
 Aggregated by `src/aggregate_cv_results.py`. Metric columns:
 
@@ -44,7 +47,7 @@ Aggregated by `src/aggregate_cv_results.py`. Metric columns:
 | `encoding_table.csv` | The four encodings in the layout `plot_paper_figures.py` reads, with the router and expert parameter counts each training run recorded. |
 | `encoding_variants.csv` | Input encodings: k=4/5/6, canonical on/off. Each row is a full retrain. Where a label appears twice, the **last** row is current. |
 | `read_count_sweep.csv` | Specimen accuracy vs number of reads voted (1-1000). Covers **all five folds**. |
-| `error_rate_sweep.csv` | Injected substitution error 0-10%, **fold 4**. |
+| `error_rate_sweep.csv` | Injected substitution error 0-10% on the deployed model, **fold 4**. An earlier sweep, not the one reported in the paper; the paper uses `patbinn_fold1_error_sweep.csv` (fold 1, 200 reads per sample) together with `kraken2_error_sweep.csv`. |
 | `router_shap.csv`, `router_shap_mi.csv`, `router_shap_matrix.csv` | Shapley attribution of the fold-1 router (`src/explain_router.py`, seed 0): 480 reads drawn from all held-out samples, 2,048 permutations per read. Top k-mers per family, attribution against mutual information over a balanced pool of 40,000 reads, and the full family by k-mer matrix. |
 | `router_shap_stats.csv` | Median and maximum attribution at 32, 128, 512 and 2,048 permutations. Mean absolute attribution is inflated by sampling noise at low counts. |
 | `router_shap_matrix_seed1.csv`, `router_shap_agreement.csv` | An independent run with seed 1, and its agreement with seed 0 (`src/compare_shap_runs.py`): Spearman 0.907 over the 1,024 k-mers. |

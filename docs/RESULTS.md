@@ -29,7 +29,8 @@ for each; those six were 40% of fold 1's specimen errors.
 ## 1. Main cross-validation result
 
 *Source: `results/cv_results.csv`, `results/cv_results_float32.csv`,
-`results/cv_results_flat.csv`*
+`results/cv_results_flat.csv`, `results/cv_results_flat_w1088.csv`,
+`results/cv_results_flat_w2768.csv`; tests in `results/significance_cv*.csv`*
 
 5-fold mean ± standard deviation:
 
@@ -37,11 +38,13 @@ for each; those six were 40% of fold 1's specimen errors.
 |---|---|---|---|---|
 | **Hierarchical MoE, binary** | **97.76% ± 0.69** | **90.09% ± 1.74** | **91.91% ± 1.60** | **99.72% ± 0.62** |
 | Hierarchical MoE, float32 | 99.57% ± 0.22 | 98.60% ± 0.48 | 98.87% ± 0.35 | 99.91% ± 0.14 |
-| Flat 58-way, binary | n/a | 43.55% ± 3.19 | n/a | 88.94% ± 4.17 |
+| Flat 58-way, 1024×128 (1.19M parameters) | n/a | 43.55% ± 3.19 | n/a | 88.94% ± 4.17 |
+| Flat 58-way, 1088×1088 (2.36M weights, equal compute per read) | n/a | 80.76% ± 5.85 | n/a | 98.80% ± 1.30 |
+| Flat 58-way, 2768×2768 (10.66M parameters, equal size) | n/a | 92.87% ± 5.28 | n/a | 98.96% ± 1.85 |
 
 **The pipeline column is the per-read comparison to make.** Each read is routed
 by the router's own prediction and both family and variant must be right, which
-is the 58-way task the flat classifier solves. Oracle routing hands the expert
+is the 58-way task the flat classifiers solve. Oracle routing hands the expert
 the true family and measures an easier task; it is reported to separate expert
 quality from router quality, not to flatter the hierarchy.
 
@@ -58,11 +61,18 @@ error is within-family variant confusion, concentrated in fold 1.
 
 ### Three findings
 
-1. **The hierarchy is doing real work.** 99.72% vs 88.94% specimen-level, and
-   the per-read gap is far wider. A flat 58-way softmax must separate a
-   Flaviviridae variant from a Coronaviridae variant using the same weights
-   that separate two Coronaviridae variants from each other; splitting those
-   two very different similarity scales is what buys the improvement.
+1. **The hierarchy buys compute, not accuracy at equal size.** The 1.19M flat
+   network (43.55% per read) has about a ninth of the hierarchy's parameters,
+   so that gap measures capacity. A flat network with the same 10.66M
+   parameters reaches 92.87% per read and 98.96% per specimen, against 90.09%
+   and 99.72% (paired t-test across folds: difference -2.78 and +0.77 points,
+   p = 0.39 and 0.24). The hierarchy evaluates 2.36M binary weights per read
+   against 10.66M for that network, 4.5 times fewer. A flat network that
+   evaluates the same 2.36M weights per read reaches 80.76% and 98.80%; the
+   hierarchy leads by 9.33 points per read (p = 0.018, or 0.08 with the
+   Nadeau-Bengio correction for the overlap of training sets) and by 0.92
+   points per specimen (p = 0.14). All tests are in `results/significance_cv*.csv`,
+   written by `src/significance_tests.py --cv`.
 2. **Binarization is close to free.** 0.18 points at the specimen level
    (99.72% vs 99.91%), inside the binary network's fold-to-fold noise, even though every weight
    and activation is constrained to ±1. Per read the binary penalty is real and
@@ -148,16 +158,19 @@ retrain (router and experts) at that encoding.*
 
 | Encoding | Vocabulary | Total parameters | Per-read family | Per-read variant (oracle) | Specimen-level |
 |---|---|---|---|---|---|
-| k=5, 1024 (baseline) | 1024 | 10,666,770 | 97.37% | 94.48% | 98.62% |
+| k=5, 1024 (baseline) | 1024 | 10,666,770 | 96.93% | 90.55% | 99.54% |
 | k=6, 1024 | 1024 | 10,666,770 | 96.92% | 76.50% | 99.39% |
 | **k=5 canonical, 512** | **512** | **5,948,178** | **97.96%** | 92.38% | **99.24%** |
 | k=4, 256 | 256 | 3,588,882 | 75.42% | 74.73% | 95.41% |
 
 **Canonical k=5 is the result worth acting on.** Collapsing every k-mer with
 its reverse complement halves the vector to 512 dimensions, which removes
-**44%** of the classifier's parameters (10.67M → 5.95M) while *improving*
-specimen-level accuracy (98.62% → 99.24%) and per-read family accuracy
-(97.37% → 97.96%).
+**44%** of the classifier's parameters (10.67M → 5.95M) while per-read accuracy
+rises at both stages (family 96.93% → 97.96%, variant 90.55% → 92.38%) and
+specimen-level accuracy is two specimens lower in 654 (99.54% → 99.24%). These
+are single runs on one fold: two retrains of the baseline expert stage differ
+by 0.68 points (89.87% and 90.55%), so the gain is a level observed here, not
+an established effect.
 
 Why it works: reads come off both strands (measured 211 forward / 177 reverse
 in 400 SARS-CoV-2 reads), and the plain encoding is verifiably **not**
@@ -167,7 +180,7 @@ instead of getting it for free. Odd `k` admits no self-complementary k-mer, so
 1024 5-mers map onto exactly 512 with no collisions.
 
 **k=6 is not an improvement**: the same parameter count, worse per-read variant
-accuracy (76.50% vs 94.48%), because a 1024-word vocabulary covers a far
+accuracy (76.50% vs 90.55%), because a 1024-word vocabulary covers a far
 smaller fraction of the 4096 possible 6-mers. **k=4 is too coarse**: 256
 dimensions cannot separate 58 classes, and everything degrades together.
 
@@ -195,8 +208,10 @@ worst between 50 and 1000 reads). That is a 2-specimen difference out of 654, i.
 
 ## 6. Robustness to sequencing error
 
-*Source: `results/error_rate_sweep.csv` (fold 4, 630 specimens). Substitution
-errors are injected into held-out reads at inference time; no retraining.*
+*Source: `results/error_rate_sweep.csv` (fold 4, 630 specimens), an earlier sweep of the
+deployed model. The sweep reported in the paper is on fold 1 (`results/patbinn_fold1_error_sweep.csv`,
+200 reads per sample), where the complete class decision falls from 98.47% to 94.04% at 10%.
+Substitution errors are injected into held-out reads at inference time; no retraining.*
 
 | Injected error | 0% | 2% | 4% | 6% | 8% | 10% |
 |---|---|---|---|---|---|---|

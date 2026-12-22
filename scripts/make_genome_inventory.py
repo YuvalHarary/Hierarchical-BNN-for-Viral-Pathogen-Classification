@@ -77,8 +77,8 @@ def main():
         for fam, var in singles:
             out.append(f"  - {fam} / {var}")
     else:
-        out.append("Every class is represented by more than one independent isolate,")
-        out.append("so each class receives a genuine held-out-genome test in every fold.")
+        out.append("Every class is represented by more than one isolate, so each class receives a")
+        out.append("held-out-genome test in as many folds as it has isolates (at most the number of folds).")
     out.append("")
     out.append(RULE)
     out.append("")

@@ -18,8 +18,8 @@ Folds are assigned at download time as fold = isolate_idx % K, so every
 isolate of a class is spread across folds and no genome can appear in
 both the training and the test side of a split.
 
-Every class is represented by more than one independent isolate,
-so each class receives a genuine held-out-genome test in every fold.
+Every class is represented by more than one isolate, so each class receives a
+held-out-genome test in as many folds as it has isolates (at most the number of folds).
 
 ======================================================================
 

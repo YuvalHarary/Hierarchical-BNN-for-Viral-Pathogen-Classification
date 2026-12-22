@@ -15,7 +15,7 @@ the router's own prediction), the same 58-way task the flat baseline solves.
 Run from the repository root, for example:
 
     apptainer exec --bind $(pwd):/workspace --pwd /workspace patbinn.sif \
-        python3 src/plot_paper_figures.py --out_dir patbinn_paper_EIAA/figs
+        python3 src/plot_paper_figures.py --out_dir <output directory>
 """
 
 import argparse
@@ -63,14 +63,14 @@ def fig09(a, out_dir):
     key = "per_read_leaf_acc" if "per_read_leaf_acc" in hb[0] else "per_read_expert_acc_oracle"
     if key != "per_read_leaf_acc":
         print("  WARNING fig09: no per_read_leaf_acc column, falling back to oracle per-read")
-    groups = [("Hierarchical\n(binary)", col(hb, key), col(hb, "sample_leaf_acc_pipeline")),
-              ("Hierarchical\n(full precision)", col(hf, key), col(hf, "sample_leaf_acc_pipeline")),
-              ("Flat 58-way\n(binary)", col(fl, "per_read_leaf_acc"), col(fl, "sample_leaf_acc"))]
+    groups = [("Hier.\nbinary", col(hb, key), col(hb, "sample_leaf_acc_pipeline")),
+              ("Hier.\nfull prec.", col(hf, key), col(hf, "sample_leaf_acc_pipeline")),
+              ("Flat\n1.2M", col(fl, "per_read_leaf_acc"), col(fl, "sample_leaf_acc"))]
     # Capacity-matched flat baselines (two hidden layers of equal width), drawn when their
     # aggregated CSVs exist: ~10.7M parameters (all stored weights of the hierarchical model)
     # and ~2.4M (the weights the hierarchical model evaluates per read).
-    for path, label in ((a.cv_flat_large, "Flat 58-way\n(binary, 10.7M)"),
-                        (a.cv_flat_small, "Flat 58-way\n(binary, 2.4M)")):
+    for path, label in ((a.cv_flat_small, "Flat\n2.4M"),
+                        (a.cv_flat_large, "Flat\n10.7M")):
         if path and os.path.exists(path):
             fm = rows(path)
             groups.append((label, col(fm, "per_read_leaf_acc"), col(fm, "sample_leaf_acc")))
@@ -85,7 +85,7 @@ def fig09(a, out_dir):
                     color="white" if m > 20 else "black", fontsize=7)
     ax.set_xticks(list(x)); ax.set_xticklabels([g[0] for g in groups])
     ax.set_ylabel("Accuracy (%)"); ax.set_ylim(0, 100); ax.grid(axis="x", visible=False)
-    ax.legend(loc="lower right")
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False)
     save(fig, out_dir, "fig09-cv-compare.pdf")
 
 
@@ -170,8 +170,7 @@ def fig13(a, out_dir):
     ax1.plot(x, col(p, "per_read_leaf_acc"), marker="^", linestyle=":", color=ORANGE, markerfacecolor="white", label="PatBiNN")
     ax1.set_ylabel("Per-read accuracy (%)"); ax1.set_ylim(0, 100); ax1.legend(loc="center left")
     ax1.text(-0.16, 1.02, "(a)", transform=ax1.transAxes, fontweight="bold")
-    ax2.plot(x, col(kn, "sample_variant_acc_lenient"), marker="o", color=BLUE, markerfacecolor="white", label="Kraken2 (abstentions excluded)")
-    ax2.plot(x, col(kn, "sample_variant_acc_strict"), marker="s", linestyle="--", color=GREEN, markerfacecolor="white", label="Kraken2 (abstentions as errors)")
+    ax2.plot(x, col(kn, "sample_variant_acc_strict"), marker="o", color=BLUE, markerfacecolor="white", label="Kraken2 (unclassified reads as errors)")
     ax2.plot(x, col(p, "sample_leaf_acc_pipeline"), marker="^", linestyle=":", color=ORANGE, markerfacecolor="white", label="PatBiNN")
     ax2.set_ylabel("Per-sample accuracy (%)"); ax2.set_xlabel("Injected per-base error rate (%)")
     lo = min(min(col(kn, "sample_variant_acc_strict")), min(col(p, "sample_leaf_acc_pipeline")))
@@ -195,7 +194,7 @@ def main():
     ap.add_argument("--error_sweep", default="results/patbinn_fold1_error_sweep.csv")
     ap.add_argument("--kraken", default="results/kraken2_error_sweep.csv")
     ap.add_argument("--kraken_normalized", default="results/kraken2_sample_acc_normalized.csv")
-    ap.add_argument("--out_dir", default="patbinn_paper_EIAA/figs")
+    ap.add_argument("--out_dir", default="figs")
     ap.add_argument("--only", nargs="*", default=None, help="subset, e.g. fig09 fig12")
     a = ap.parse_args()
     os.makedirs(a.out_dir, exist_ok=True)
