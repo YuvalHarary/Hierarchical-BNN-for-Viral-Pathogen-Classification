@@ -1,7 +1,7 @@
 # Apptainer image for PatBiNN: PyTorch + CUDA + the ART read simulator.
 #
-# Code and data are bind-mounted at `apptainer exec` time (see the scripts in
-# scripts/slurm/), so this image only needs to carry the environment:
+# Code and data are bind-mounted at `apptainer exec` time, so this image only
+# needs to carry the environment:
 #
 #   apptainer build --fakeroot patbinn.sif patbinn.def
 #   apptainer exec --nv --bind $(pwd):/workspace --pwd /workspace patbinn.sif \

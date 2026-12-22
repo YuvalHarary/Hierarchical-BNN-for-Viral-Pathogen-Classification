@@ -211,16 +211,15 @@ def _tracked_text_files():
 
 
 def test_documented_invocation_paths_resolve():
-    """Every `python3 <path>.py` in the docs and job scripts points at a real file.
+    """Every `python3 <path>.py` in the docs points at a real file.
 
     This is what breaks when modules move: the code still imports, but every
-    documented command and every cluster job silently points at nothing.
+    documented command silently points at nothing.
     """
     import re
     files = (["README.md", "patbinn.def", "data/README.md", "results/README.md",
               "scripts/README.md"]
-             + glob.glob(os.path.join(ROOT, "docs", "*.md"))
-             + glob.glob(os.path.join(ROOT, "scripts", "slurm", "*.sh")))
+             + glob.glob(os.path.join(ROOT, "docs", "*.md")))
     pat = re.compile(r"python3 (?:/workspace/)?([A-Za-z0-9_./-]+\.py)")
     bad = []
     for f in files:

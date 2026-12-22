@@ -137,22 +137,12 @@ count for every expert while `src/evaluate_moe.py` derived it per family. The tw
 agreed only because every family originally had 8 variants; they stopped
 agreeing as soon as family sizes became uneven, which they now are (3 to 8).
 
-## Running on a cluster
+## Running the folds in parallel
 
-The scripts in [`../scripts/slurm/`](../scripts/slurm/) submit this pipeline as
-Slurm jobs. Three portability details are baked into them:
-
-1. **No hardcoded partition or account.** Supply them at submit time, e.g.
-   `SBATCH_PARTITION=gpu sbatch scripts/slurm/slurm_run_cv.sh`. Slurm honours
-   the `SBATCH_PARTITION` and `SBATCH_ACCOUNT` environment variables.
-2. **Working directory resolution uses `$SLURM_SUBMIT_DIR`**, never
-   `$(dirname "${BASH_SOURCE[0]}")`. Slurm copies the submitted script to a
-   spool directory before executing it, so `BASH_SOURCE`-based resolution
-   silently points at the spool directory instead of the project. Submit from
-   the repository root.
-3. **Each `(classifier, precision)` combination gets its own vocabulary,
-   checkpoint and results directories**, so concurrent jobs cannot race on a
-   shared vocabulary cache file.
+`src/run_cv.py --only_fold i` trains a single fold, so the five folds can be run
+as separate jobs on any scheduler. Give each `(classifier, precision)`
+combination its own vocabulary, checkpoint and results directories, so that
+concurrent jobs cannot race on a shared vocabulary cache file.
 
 Note also that `moe_dataset.encode_sequences_parallel()` must use a **spawn**
 multiprocessing context, never the default fork: both trainers move a model to

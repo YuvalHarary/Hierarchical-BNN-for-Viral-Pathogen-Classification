@@ -148,8 +148,7 @@ data/                      Dataset construction and the manifests
 
 results/                   Every experiment's output, see results/README.md
 
-scripts/                   Cluster jobs and utilities, see scripts/README.md
-  slurm/                   The job scripts that produced these results
+scripts/                   Utilities, see scripts/README.md
   make_genome_inventory.py Regenerates the genome provenance record
   make_taxonomy.py         Regenerates the class and accession listing
 
@@ -247,10 +246,12 @@ apptainer exec --bind $(pwd):/workspace --pwd /workspace patbinn.sif \
 python3 src/compare_kraken2.py --build --classify
 ```
 
-For the baselines, set `CLASSIFIER=flat` or `PRECISION=float32` on step 3.
-Each sweep's exact invocation is in [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md);
-on a Slurm cluster, submit the job chain from [scripts/slurm/](scripts/slurm/)
-instead, see [scripts/README.md](scripts/README.md).
+For the baselines, pass `--classifier flat` (with `--expert_hidden_sizes W W`
+for the width of its two hidden layers) or `--precision float32` to step 3,
+each with its own `--results_dir`, `--checkpoints_dir`, `--vocab_dir` and
+`--manifests_dir`. Each sweep's exact invocation is in
+[docs/EXPERIMENTS.md](docs/EXPERIMENTS.md). `--only_fold i` trains one fold, so
+the five folds can run as separate jobs on any scheduler.
 
 ---
 
